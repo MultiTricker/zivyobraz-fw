@@ -2,6 +2,7 @@
 #include "board.h"
 #include "display.h"
 #include "logger.h"
+#include "wireless.h"
 
 #include <Arduino.h>
 #include <ImprovWiFiLibrary.h>
@@ -25,6 +26,9 @@ static void onImprovWiFiConnected(const char *ssid, const char *password)
   // Stop any existing WiFi connection (WiFiManager's AP)
   WiFi.disconnect();
   delay(100);
+
+  // Improv carries only SSID + password (WPA2-PSK), so drop any stored WPA2-Enterprise credentials
+  Wireless::clearEnterpriseConfig();
 
   WiFi.mode(WIFI_STA);
   WiFi.begin(ssid, password);
