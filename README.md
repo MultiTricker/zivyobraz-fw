@@ -58,6 +58,7 @@ or `-DUSE_CLIENT_HTTPS` compiler flag. Default value is `https` variant.
 // #define DISPLAY_TYPE=GDEW042T2  // 400x300, 4.2"
 #define DISPLAY_TYPE=GDEW075T7     // 800x480, 7.5"
 ```
+7. **WPA2-Enterprise (e.g. eduroam)** is optional and disabled by default. To enable it, add `-D WIFI_ENTERPRISE` to your build_flags in **platformio.ini**. The WiFi configuration portal then gets extra fields for EAP username, password and (optional) outer identity (PEAP/MSCHAPv2); leave them empty for a normal WPA2-PSK network. Security notes: the server certificate is not validated, the EAP password is stored unencrypted in the device flash, and when no outer identity is set the real username is sent unprotected during the handshake (use an anonymous identity such as `anonymous@your-institution.example` if your network allows it).
 
 ### EPDiy parallel displays (SVERIO Paperboard)
 
