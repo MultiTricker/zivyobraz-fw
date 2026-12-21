@@ -12,10 +12,65 @@
 // External configuration
 extern const char *host;
 extern const char *firmware;
+extern const String serverName;
 
 // Timeouts for HTTP operations
 static constexpr uint32_t TOTAL_TIMEOUT_MS = 30000;
 static constexpr uint32_t IDLE_TIMEOUT_MS = 5000;
+
+// Accept only URLs with our connection scheme whose host is serverName (or its subdomain)
+static bool isTrustedOTAUrl(const String &url)
+{
+  // Scheme must match m_client transport (no downgrade to plain http when using https)
+  static constexpr int hostStart = sizeof(CONNECTION_URL_PREFIX) - 1;
+  if (!url.startsWith(CONNECTION_URL_PREFIX))
+    return false;
+
+  // Authority ends at first '/', '?' or '#' (or end of string)
+  int authorityEnd = hostStart;
+  while (authorityEnd < (int)url.length())
+  {
+    char c = url.charAt(authorityEnd);
+    if (c == '/' || c == '?' || c == '#')
+      break;
+    // Reject userinfo anywhere in authority ("zivyobraz.eu:x@evil.com" tricks)
+    if (c == '@')
+      return false;
+    authorityEnd++;
+  }
+
+  // Split optional ":port" - port must be digits only
+  int hostEnd = url.indexOf(':', hostStart);
+  if (hostEnd < 0 || hostEnd > authorityEnd)
+    hostEnd = authorityEnd;
+  else
+  {
+    if (hostEnd + 1 >= authorityEnd)
+      return false;
+    for (int i = hostEnd + 1; i < authorityEnd; i++)
+      if (!isDigit(url.charAt(i)))
+        return false;
+  }
+
+  String urlHost = url.substring(hostStart, hostEnd);
+  urlHost.toLowerCase();
+
+  // Hostname: only [a-z0-9.-], no leading/trailing '.', no empty labels
+  if (urlHost.length() == 0 || urlHost.startsWith(".") || urlHost.endsWith(".") || urlHost.indexOf("..") >= 0)
+    return false;
+  for (unsigned int i = 0; i < urlHost.length(); i++)
+  {
+    char c = urlHost.charAt(i);
+    if (!isAlphaNumeric(c) && c != '.' && c != '-')
+      return false;
+  }
+
+  if (urlHost == serverName)
+    return true;
+
+  // Allow non-empty subdomains, e.g. cdn.zivyobraz.eu
+  return urlHost.length() > serverName.length() + 1 && urlHost.endsWith("." + serverName);
+}
 
 HttpClient::HttpClient()
     : m_sleepDuration(StateManager::DEFAULT_SLEEP_SECONDS),
@@ -177,8 +232,17 @@ bool HttpClient::parseHeaders(bool checkTimestampOnly, uint64_t storedTimestamp)
       {
         m_otaUrl = line.substring(14); // Skip "X-OTA-Update: "
         m_otaUrl.trim();               // Remove whitespace and \r
-        m_otaRequired = true;
-        Logger::log<Logger::Topic::HEADER>("OTA Update requested: {}\n", m_otaUrl);
+        if (isTrustedOTAUrl(m_otaUrl))
+        {
+          m_otaRequired = true;
+          Logger::log<Logger::Topic::HEADER>("OTA Update requested: {}\n", m_otaUrl);
+        }
+        else
+        {
+          Logger::log<Logger::Level::WARNING, Logger::Topic::HEADER>("OTA Update URL rejected (untrusted host): {}\n",
+                                                                     m_otaUrl);
+          m_otaUrl = "";
+        }
       }
 
       // Parse Timestamp header
