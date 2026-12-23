@@ -322,9 +322,8 @@ GxEPD2_4C<GxEPD2_437c, CALC_PAGE_HEIGHT(GxEPD2_437c::HEIGHT, GxEPD2_437c::WIDTH,
 
 // GDEY0579F51 - 4C, 792x272px, 5.79"
 #elif DISPLAY_ID == DT_GDEY0579F51
-GxEPD2_4C<GxEPD2_0579c_GDEY0579F51, GxEPD2_0579c_GDEY0579F51::HEIGHT> display(GxEPD2_0579c_GDEY0579F51(PIN_SS, PIN_DC,
-                                                                                                       PIN_RST,
-                                                                                                       PIN_BUSY));
+GxEPD2_4C<GxEPD2_579c_GDEY0579F51, GxEPD2_579c_GDEY0579F51::HEIGHT> display(GxEPD2_579c_GDEY0579F51(PIN_SS, PIN_DC,
+                                                                                                    PIN_RST, PIN_BUSY));
 
 // GDEY0583F41 - 4C, 648x480px, 5.83"
 #elif DISPLAY_ID == DT_GDEY0583F41
